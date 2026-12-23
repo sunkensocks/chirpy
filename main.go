@@ -1,9 +1,18 @@
 package main
 
 import (
-	"fmt"
+	"log"
+	"net/http"
 )
 
 func main() {
-	fmt.Println("Hello, World!")
+	mux := http.NewServeMux()
+
+	serverConfig := &http.Server{
+		Addr:    ":8080",
+		Handler: mux,
+	}
+
+	log.Printf("Starting http server on port: %s", serverConfig.Addr)
+	log.Fatal(serverConfig.ListenAndServe())
 }
