@@ -13,6 +13,9 @@ func main() {
 		Handler: mux,
 	}
 
+	log.Println("Creating handler for root in current directory.")
+	mux.Handle("/", http.FileServer(http.Dir(".")))
+
 	log.Printf("Starting http server on port: %s", serverConfig.Addr)
 	log.Fatal(serverConfig.ListenAndServe())
 }
