@@ -18,9 +18,9 @@ func main() {
 	mux := http.NewServeMux()
 	log.Println("Creating handler for root in current directory.")
 	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir(".")))))
-	mux.HandleFunc("/healthz", healthCheck)
-	mux.Handle("/metrics", apiCfg.middlewareMetricsOut())
-	mux.Handle("/reset", apiCfg.middlewareMetricsReset())
+	mux.HandleFunc("GET /healthz", healthCheck)
+	mux.Handle("GET /metrics", apiCfg.middlewareMetricsOut())
+	mux.Handle("POST /reset", apiCfg.middlewareMetricsReset())
 
 	serverConfig := &http.Server{
 		Addr:    ":8080",
