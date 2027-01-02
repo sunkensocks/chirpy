@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -21,6 +22,7 @@ func main() {
 	mux.HandleFunc("GET /api/healthz", healthCheck)
 	mux.HandleFunc("GET /admin/metrics", apiCfg.middlewareMetricsOut)
 	mux.Handle("POST /admin/reset", apiCfg.middlewareMetricsReset())
+	mux.HandleFunc("POST /api/validate_chirp", validateChirp)
 
 	serverConfig := &http.Server{
 		Addr:    ":8080",
@@ -70,4 +72,24 @@ func (cfg *apiConfig) middlewareMetricsReset() http.Handler {
 		w.WriteHeader(http.StatusOK)
 		cfg.fileserverHits.Store(0)
 	})
+}
+
+// create chirp
+func validateChirp(w http.ResponseWriter, r *http.Request) {
+	// process client data
+	var chrip Chrip
+	if err := json.NewDecoder(r.Body).Decode(&chrip); err != nil {
+		log.Printf("Decoding json failed with: %v", err)
+		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
+		return
+	}
+
+	// check length
+	if len(chrip.Body) > 140 {
+		respondWithError(w, http.StatusBadRequest, "Chrip too long")
+		return
+	}
+
+	// valid request
+	respondWithJSON(w, http.StatusOK, ValidResponse{Valid: true})
 }
