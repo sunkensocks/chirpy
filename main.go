@@ -18,9 +18,9 @@ func main() {
 	mux := http.NewServeMux()
 	log.Println("Creating handler for root in current directory.")
 	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir(".")))))
-	mux.HandleFunc("GET /healthz", healthCheck)
-	mux.Handle("GET /metrics", apiCfg.middlewareMetricsOut())
-	mux.Handle("POST /reset", apiCfg.middlewareMetricsReset())
+	mux.HandleFunc("GET /api/healthz", healthCheck)
+	mux.HandleFunc("GET /admin/metrics", apiCfg.middlewareMetricsOut)
+	mux.Handle("POST /admin/reset", apiCfg.middlewareMetricsReset())
 
 	serverConfig := &http.Server{
 		Addr:    ":8080",
@@ -50,12 +50,18 @@ func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
 }
 
 // output metrics
-func (cfg *apiConfig) middlewareMetricsOut() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Header().Set("Content-Type", "text/plain; charset=utf8")
-		w.Write([]byte(fmt.Sprintf("Hits: %d", cfg.fileserverHits.Load())))
-	})
+func (cfg *apiConfig) middlewareMetricsOut(w http.ResponseWriter, r *http.Request) {
+	page := `
+	<html>
+		<body>
+			<h1>Welcome, Chirpy Admin</h1>
+			<p>Chirpy has been visited %d times!</p>
+		</body>
+	</html>
+	`
+	w.WriteHeader(http.StatusOK)
+	w.Header().Set("Content-Type", "text/html")
+	w.Write([]byte(fmt.Sprintf(page, cfg.fileserverHits.Load())))
 }
 
 // reset metrics
